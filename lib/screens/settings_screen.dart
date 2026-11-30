@@ -11,13 +11,7 @@ class SettingsScreen extends StatelessWidget {
 
   AppSettings get _s => state.settings;
 
-  AppSettings _copy() => AppSettings(
-        reminderEnabled: _s.reminderEnabled,
-        reminderHour: _s.reminderHour,
-        reminderMinute: _s.reminderMinute,
-        priceHc: _s.priceHc,
-        priceHp: _s.priceHp,
-      );
+  AppSettings _copy() => _s.copy();
 
   Future<void> _pickTime(BuildContext context) async {
     final t = await showTimePicker(
@@ -28,6 +22,35 @@ class SettingsScreen extends StatelessWidget {
     await state.updateSettings(_copy()
       ..reminderHour = t.hour
       ..reminderMinute = t.minute);
+  }
+
+  Future<void> _editTarget(BuildContext context) async {
+    final v = await _askNumber(context, 'Objectif de consommation', _s.targetPerDay, 'kWh / jour', 'ex. 15');
+    if (v == null) return;
+    await state.updateSettings(_copy()..targetPerDay = v.$1);
+  }
+
+  /// Renvoie null si annulé, (null,) si effacé, (valeur,) sinon.
+  Future<(double?,)?> _askNumber(BuildContext context, String title, double? current, String suffix, String hint) async {
+    final ctrl = TextEditingController(text: current?.toString().replaceAll('.', ',') ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: suffix, hintText: hint),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Effacer')),
+          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('OK')),
+        ],
+      ),
+    );
+    if (result == null) return null;
+    return (result.trim().isEmpty ? null : parseNumber(result),);
   }
 
   Future<void> _editPrice(BuildContext context, {required bool hc}) async {
@@ -142,6 +165,15 @@ class SettingsScreen extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text('Renseignez les deux prix pour afficher un coût estimé (hors abonnement).',
               style: TextStyle(fontSize: 12)),
+        ),
+        const _Section('Objectif'),
+        ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Objectif de consommation'),
+          subtitle: Text(_s.targetPerDay == null
+              ? 'Non renseigné'
+              : '${_s.targetPerDay.toString().replaceAll('.', ',')} kWh / jour (ligne sur les graphiques semaine et mois)'),
+          onTap: () => _editTarget(context),
         ),
         const _Section('Sauvegarde'),
         ListTile(

@@ -217,4 +217,57 @@ class ConsumptionStats {
     if (span < 0.5) return null; // trop court pour être significatif
     return between(start, end) / span;
   }
+
+  /// Moyenne journalière entre [from] et [to], bornée à la plage des
+  /// relevés. null si la partie couverte fait moins d'une demi-journée.
+  Consumption? averageBetween(DateTime from, DateTime to) {
+    if (!hasData) return null;
+    final a = _clamp(from), b = _clamp(to);
+    final span = b.difference(a).inMinutes / (24 * 60);
+    if (span < 0.5) return null;
+    return between(a, b) / span;
+  }
+
+  /// Semaine en cours (du lundi jusqu'au dernier relevé).
+  PeriodSoFar? currentWeek([DateTime? now]) =>
+      _soFar(startOfWeek(now ?? DateTime.now()), 7);
+
+  /// Mois en cours (du 1er jusqu'au dernier relevé).
+  PeriodSoFar? currentMonth([DateTime? now]) {
+    final s = startOfMonth(now ?? DateTime.now());
+    return _soFar(s, dayCount(s, DateTime(s.year, s.month + 1)));
+  }
+
+  PeriodSoFar? _soFar(DateTime start, int periodDays) {
+    if (!hasData || readings.last.at.isBefore(start)) return null;
+    final from = readings.first.at.isAfter(start) ? readings.first.at : start;
+    final days = readings.last.at.difference(from).inMinutes / (24 * 60);
+    if (days <= 0) return null;
+    final total = between(from, readings.last.at);
+    return PeriodSoFar(start, total, days, periodDays);
+  }
+
+  /// Compare la moyenne journalière de [current] à celle de la période
+  /// [prevStart, prevEnd). Renvoie la variation relative (0.1 = +10 %).
+  double? changeVs(Consumption? current, DateTime prevStart, DateTime prevEnd) {
+    final prev = averageBetween(prevStart, prevEnd);
+    if (current == null || prev == null || prev.total <= 0) return null;
+    // Ne compare que si la période précédente est assez couverte (≥ 50 %).
+    final a = _clamp(prevStart), b = _clamp(prevEnd);
+    final covered = b.difference(a).inMinutes / prevEnd.difference(prevStart).inMinutes;
+    if (covered < 0.5) return null;
+    return current.total / prev.total - 1;
+  }
+}
+
+/// Période en cours : consommé jusqu'au dernier relevé.
+class PeriodSoFar {
+  final DateTime start;
+  final Consumption total;
+  final double elapsedDays;
+  final int periodDays;
+  const PeriodSoFar(this.start, this.total, this.elapsedDays, this.periodDays);
+
+  Consumption get dailyAverage => total / elapsedDays;
+  Consumption get projected => dailyAverage * periodDays;
 }

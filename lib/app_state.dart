@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'data/csv_codec.dart';
 import 'data/reading.dart';
 import 'data/reading_repository.dart';
+import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/settings.dart';
 import 'stats/consumption_stats.dart';
@@ -11,8 +12,9 @@ import 'stats/consumption_stats.dart';
 class AppState extends ChangeNotifier {
   final ReadingRepository repo;
   final NotificationService notifications;
+  final HomeWidgetService? homeWidget;
 
-  AppState({ReadingRepository? repo, NotificationService? notifications})
+  AppState({ReadingRepository? repo, NotificationService? notifications, this.homeWidget})
       : repo = repo ?? ReadingRepository(),
         notifications = notifications ?? NotificationService();
 
@@ -83,6 +85,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _reschedule() async {
+    await homeWidget?.update(stats, last);
     try {
       if (settings.reminderEnabled) {
         await notifications.schedule(

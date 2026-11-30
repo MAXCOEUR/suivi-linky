@@ -78,6 +78,8 @@ class DashboardScreen extends StatelessWidget {
               value: yesterday.value,
               settings: settings,
             ),
+          _WeekCard(state: state),
+          _ComparisonCard(state: state),
           ConsumptionCard(
             title: 'Moyenne par jour · 7 derniers jours',
             value: stats.averagePerDay(days: 7),
@@ -104,6 +106,91 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
+/// Semaine en cours (lundi → dernier relevé).
+class _WeekCard extends StatelessWidget {
+  final AppState state;
+  const _WeekCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = state.stats.currentWeek();
+    if (w == null) {
+      return ConsumptionCard(
+        title: 'Semaine en cours',
+        subtitle: 'Pas encore de relevé cette semaine',
+        value: null,
+        settings: state.settings,
+      );
+    }
+    return ConsumptionCard(
+      title: 'Semaine en cours',
+      subtitle: 'Depuis lundi (${fmtDays(w.elapsedDays)}) · moyenne ${fmtKwh(w.dailyAverage.total)} / j',
+      value: w.total,
+      settings: state.settings,
+    );
+  }
+}
+
+/// Évolution de la moyenne journalière par rapport aux périodes précédentes.
+class _ComparisonCard extends StatelessWidget {
+  final AppState state;
+  const _ComparisonCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = state.stats;
+    final now = DateTime.now();
+    final rows = <(String, Consumption, double?)>[];
+    final week = stats.currentWeek(now);
+    if (week != null) {
+      final ws = startOfWeek(now);
+      rows.add(('Cette semaine / semaine dernière', week.dailyAverage,
+          stats.changeVs(week.dailyAverage, addDays(ws, -7), ws)));
+    }
+    final month = stats.currentMonth(now);
+    if (month != null) {
+      final ms = startOfMonth(now);
+      rows.add(('Ce mois / ${fmtMonth(DateTime(ms.year, ms.month - 1))}', month.dailyAverage,
+          stats.changeVs(month.dailyAverage, DateTime(ms.year, ms.month - 1), ms)));
+      final ly = DateTime(ms.year - 1, ms.month);
+      final lyChange = stats.changeVs(month.dailyAverage, ly, DateTime(ly.year, ly.month + 1));
+      if (lyChange != null) {
+        rows.add(('Ce mois / ${fmtMonth(ly)}', month.dailyAverage, lyChange));
+      }
+    }
+    final avg30 = stats.averagePerDay(days: 30);
+    if (avg30 != null && stats.hasData) {
+      final end = stats.lastAt!;
+      final s = end.subtract(const Duration(days: 30));
+      rows.add(('30 derniers jours / 30 jours d\'avant', avg30,
+          stats.changeVs(avg30, s.subtract(const Duration(days: 30)), s)));
+    }
+    if (rows.every((r) => r.$3 == null)) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Comparaison (moyenne par jour)', style: t.titleSmall),
+            const SizedBox(height: 8),
+            for (final (label, cur, change) in rows)
+              if (change != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    Expanded(child: Text('$label\n${fmtKwh(cur.total)} / j', style: t.bodyMedium)),
+                    ChangeChip(change: change),
+                  ]),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Mois en cours : consommé jusqu'ici + projection sur le mois entier.
 class _MonthProjection extends StatelessWidget {
   final AppState state;
@@ -111,16 +198,12 @@ class _MonthProjection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final months = state.stats.monthly();
-    if (months.isEmpty) return const SizedBox.shrink();
-    final m = months.last;
-    final avg = m.dailyAverage;
-    if (avg == null) return const SizedBox.shrink();
-    final projected = avg * m.periodDays;
+    final m = state.stats.currentMonth();
+    if (m == null || m.elapsedDays < 1) return const SizedBox.shrink();
     return ConsumptionCard(
       title: 'Projection ${fmtMonth(m.start)}',
-      subtitle: 'Basée sur ${m.coveredDays} jour(s) sur ${m.periodDays}',
-      value: projected,
+      subtitle: 'Basée sur ${fmtDays(m.elapsedDays)} sur ${m.periodDays}',
+      value: m.projected,
       settings: state.settings,
     );
   }

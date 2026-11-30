@@ -52,7 +52,8 @@ List<Reading> sample() {
     hp += (5.5 + (i % 3) * 1.1) * winter;
     // quelques jours oubliés
     if (i % 9 == 4 || i % 13 == 7 || (i > 30 && i < 35)) continue;
-    out.add(Reading(id: id++, at: day, hc: double.parse(hc.toStringAsFixed(1)), hp: double.parse(hp.toStringAsFixed(1))));
+    out.add(Reading(id: id++, at: day, hc: double.parse(hc.toStringAsFixed(1)), hp: double.parse(hp.toStringAsFixed(1)),
+        note: i == 60 ? 'Nouveau radiateur' : i == 40 ? 'Retour de vacances' : null));
   }
   return out;
 }
@@ -93,7 +94,7 @@ void main() {
   }
 
   testWidgets('tous les écrans s\'affichent sans erreur', (tester) async {
-    SharedPreferences.setMockInitialValues({'priceHc': 0.2068, 'priceHp': 0.2700});
+    SharedPreferences.setMockInitialValues({'priceHc': 0.2068, 'priceHp': 0.2700, 'targetPerDay': 16.0});
     if (shots) debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
     tester.view.physicalSize = const Size(1080, 2340);
@@ -106,6 +107,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Suivi Linky'), findsWidgets);
     await capture(tester, '1_accueil');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await capture(tester, '1b_accueil_suite');
 
     for (final (label, name) in [('Graphiques', '2_graph_jours'), ('Relevés', '4_releves'), ('Réglages', '5_reglages')]) {
       await tester.tap(find.text(label).last);
@@ -115,6 +119,9 @@ void main() {
         await tester.tap(find.text('Mois'));
         await tester.pumpAndSettle();
         await capture(tester, '3_graph_mois');
+        await tester.tap(find.text('Semaines'));
+        await tester.pumpAndSettle();
+        await capture(tester, '3b_graph_semaines');
       }
     }
 

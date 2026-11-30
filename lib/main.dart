@@ -2,7 +2,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
+import 'package:home_widget/home_widget.dart';
+
 import 'app_state.dart';
+import 'services/home_widget_service.dart';
 import 'screens/charts_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/reading_form_screen.dart';
@@ -13,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Intl.defaultLocale = 'fr_FR';
   await initializeDateFormatting('fr_FR');
-  final state = AppState();
+  final state = AppState(homeWidget: HomeWidgetService());
   runApp(LinkyApp(state: state));
   await state.load();
 }
@@ -53,6 +58,35 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  StreamSubscription<Uri?>? _widgetSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state.homeWidget != null) _listenWidget();
+  }
+
+  /// Bouton « + » du widget d'écran d'accueil → formulaire de saisie.
+  Future<void> _listenWidget() async {
+    try {
+      _onWidgetUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
+      _widgetSub = HomeWidget.widgetClicked.listen(_onWidgetUri);
+    } catch (e) {
+      debugPrint('Widget indisponible : $e');
+    }
+  }
+
+  void _onWidgetUri(Uri? uri) {
+    if (!HomeWidgetService.isNewReadingUri(uri) || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _newReading();
+  }
+
+  @override
+  void dispose() {
+    _widgetSub?.cancel();
+    super.dispose();
+  }
 
   Future<void> _newReading() => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ReadingFormScreen(state: widget.state),

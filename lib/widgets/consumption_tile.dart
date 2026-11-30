@@ -99,3 +99,28 @@ class HcHpBar extends StatelessWidget {
     );
   }
 }
+
+/// Pastille de variation : rouge si la conso augmente, verte si elle baisse.
+class ChangeChip extends StatelessWidget {
+  final double change;
+  const ChangeChip({super.key, required this.change});
+
+  @override
+  Widget build(BuildContext context) {
+    final up = change > 0.005;
+    final down = change < -0.005;
+    final color = up ? const Color(0xFFD32F2F) : down ? const Color(0xFF388E3C) : Colors.grey;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(up ? Icons.trending_up : down ? Icons.trending_down : Icons.trending_flat, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(fmtChange(change), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+      ]),
+    );
+  }
+}

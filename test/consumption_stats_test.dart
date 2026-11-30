@@ -102,4 +102,25 @@ void main() {
     expect(back[1].note, isNull);
     expect(CsvCodec.decode('2026-11-03T08:00;12,5;30').single.hc, 12.5);
   });
+
+  test('semaine en cours et comparaison avec la semaine précédente', () {
+    // 10 kWh/j la semaine du 16/11, puis 12 kWh/j à partir du 23/11 (lundi).
+    final readings = <Reading>[];
+    var hc = 0.0;
+    for (var d = 16; d <= 26; d++) {
+      readings.add(Reading(at: DateTime(2026, 11, d), hc: hc, hp: 0));
+      hc += d < 23 ? 10 : 12;
+    }
+    final s = ConsumptionStats(readings);
+    final now = DateTime(2026, 11, 26, 12);
+    final w = s.currentWeek(now)!;
+    expect(w.start, DateTime(2026, 11, 23));
+    expect(w.elapsedDays, closeTo(3, 1e-9));
+    expect(w.total.total, closeTo(36, 1e-9));
+    expect(w.dailyAverage.total, closeTo(12, 1e-9));
+    final c = s.changeVs(w.dailyAverage, DateTime(2026, 11, 16), DateTime(2026, 11, 23));
+    expect(c, closeTo(0.2, 1e-9));
+    // Période précédente non couverte → pas de comparaison.
+    expect(s.changeVs(w.dailyAverage, DateTime(2026, 11, 9), DateTime(2026, 11, 16)), isNull);
+  });
 }

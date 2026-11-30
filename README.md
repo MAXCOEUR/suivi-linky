@@ -17,6 +17,16 @@ SQLite sur le téléphone.
   par mois (moyenne par jour, total, nombre de jours couverts/estimés).
 - **Historique** : liste des relevés avec la conso depuis le précédent ;
   toucher pour modifier, glisser vers la gauche pour supprimer.
+- **Comparaison** : semaine en cours vs semaine dernière, mois vs mois
+  précédent (et même mois l'an dernier), 30 derniers jours vs 30 jours d'avant ;
+  variation affichée aussi sur chaque semaine / mois des graphiques.
+- **Objectif** (kWh / jour, facultatif) : ligne pointillée sur les graphiques
+  semaine et mois.
+- **Notes** : la note d'un relevé apparaît sur les graphiques (icône) et dans le
+  détail du jour / de la semaine / du mois.
+- **Widget Android** « semaine en cours » : total, moyenne/jour, part HC,
+  variation vs semaine dernière, et bouton « + » qui ouvre directement la saisie.
+  (Appui long sur l'écran d'accueil → Widgets → Suivi Linky.)
 - **Rappel quotidien** à heure réglable (20:00 par défaut), sauté si le relevé
   du jour est déjà fait.
 - **Sauvegarde** : export / import CSV via le presse-papiers.

@@ -28,3 +28,15 @@ String fmtAgo(DateTime d, [DateTime? now]) {
 /// Lecture tolérante d'un nombre saisi ("12 345,6" ou "12345.6").
 double? parseNumber(String s) =>
     double.tryParse(s.trim().replaceAll(RegExp(r'[\s  ]'), '').replaceAll(',', '.'));
+
+String fmtDays(double d) {
+  final r = (d * 10).round() / 10;
+  final txt = r == r.roundToDouble() ? r.toInt().toString() : r.toString().replaceAll('.', ',');
+  return '$txt j';
+}
+
+/// "+8 %", "−12 %"
+String fmtChange(double c) {
+  final p = (c * 100).round();
+  return p > 0 ? '+$p %' : p < 0 ? '\u2212${-p} %' : '0 %';
+}

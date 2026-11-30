@@ -10,13 +10,26 @@ class AppSettings {
   double? priceHc;
   double? priceHp;
 
+  /// Objectif de consommation moyenne (kWh / jour), facultatif.
+  double? targetPerDay;
+
   AppSettings({
     this.reminderEnabled = true,
     this.reminderHour = 20,
     this.reminderMinute = 0,
     this.priceHc,
     this.priceHp,
+    this.targetPerDay,
   });
+
+  AppSettings copy() => AppSettings(
+        reminderEnabled: reminderEnabled,
+        reminderHour: reminderHour,
+        reminderMinute: reminderMinute,
+        priceHc: priceHc,
+        priceHp: priceHp,
+        targetPerDay: targetPerDay,
+      );
 
   bool get hasPrices => priceHc != null && priceHp != null;
 
@@ -28,6 +41,7 @@ class AppSettings {
       reminderMinute: p.getInt('reminderMinute') ?? 0,
       priceHc: p.getDouble('priceHc'),
       priceHp: p.getDouble('priceHp'),
+      targetPerDay: p.getDouble('targetPerDay'),
     );
   }
 
@@ -36,15 +50,12 @@ class AppSettings {
     await p.setBool('reminderEnabled', reminderEnabled);
     await p.setInt('reminderHour', reminderHour);
     await p.setInt('reminderMinute', reminderMinute);
-    if (priceHc == null) {
-      await p.remove('priceHc');
-    } else {
-      await p.setDouble('priceHc', priceHc!);
-    }
-    if (priceHp == null) {
-      await p.remove('priceHp');
-    } else {
-      await p.setDouble('priceHp', priceHp!);
+    for (final (key, v) in [('priceHc', priceHc), ('priceHp', priceHp), ('targetPerDay', targetPerDay)]) {
+      if (v == null) {
+        await p.remove(key);
+      } else {
+        await p.setDouble(key, v);
+      }
     }
   }
 }
