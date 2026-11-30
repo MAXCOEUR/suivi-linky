@@ -1,0 +1,60 @@
+# Suivi Linky
+
+Application Flutter (Android) **100 % locale** pour noter à la main les index du
+compteur Linky (heures creuses / heures pleines) et suivre sa consommation.
+Aucune connexion Internet, aucun compte : les données restent dans une base
+SQLite sur le téléphone.
+
+## Fonctionnalités
+
+- **Saisie d'un relevé** : date + heure (pré-remplies à maintenant), index HC,
+  index HP, note facultative. Contrôle de cohérence (index qui baisse,
+  consommation anormalement élevée → demande de confirmation).
+- **Accueil** : dernier relevé, dernière journée complète, moyenne par jour sur
+  7 et 30 jours, total depuis le début, projection du mois en cours, répartition
+  HC/HP et coût estimé si les tarifs sont renseignés.
+- **Graphiques** : barres empilées HC/HP par jour (31 derniers), par semaine ou
+  par mois (moyenne par jour, total, nombre de jours couverts/estimés).
+- **Historique** : liste des relevés avec la conso depuis le précédent ;
+  toucher pour modifier, glisser vers la gauche pour supprimer.
+- **Rappel quotidien** à heure réglable (20:00 par défaut), sauté si le relevé
+  du jour est déjà fait.
+- **Sauvegarde** : export / import CSV via le presse-papiers.
+
+## Comment sont gérés les jours oubliés
+
+Les index du Linky sont cumulés : la différence entre deux relevés donne la
+consommation exacte sur la période. Entre deux relevés, l'app suppose une
+consommation régulière (interpolation linéaire). Un jour sans relevé reçoit
+donc la moyenne de la période qui l'entoure ; il apparaît en couleur pâle
+(« estimé »). Les totaux et les moyennes restent justes, seule la répartition
+jour par jour est lissée. Rien n'est obligatoire : un relevé tous les 3 jours
+fonctionne aussi.
+
+Une journée = minuit à minuit. Avec un relevé chaque soir, la conso d'un jour
+est reconstituée à partir des relevés de la veille et du jour.
+
+## Installer sur le téléphone
+
+Prérequis : Flutter (stable) et le SDK Android (Android Studio).
+
+```bash
+flutter pub get
+flutter test
+flutter build apk --release
+# puis installer build/app/outputs/flutter-apk/app-release.apk
+# ou, téléphone branché en USB (débogage USB activé) :
+flutter install
+```
+
+L'APK est signé avec la clé de debug, suffisant pour un usage perso.
+Le workflow `.github/workflows/build-apk.yml` construit aussi l'APK
+automatiquement si le projet est poussé sur GitHub.
+
+## Structure
+
+- `lib/stats/consumption_stats.dart` : calculs (interpolation, jours, semaines, mois, moyennes)
+- `lib/data/` : modèle, base SQLite, CSV
+- `lib/services/` : réglages, notifications
+- `lib/screens/` : écrans
+- `test/` : tests des calculs et rendu des écrans
