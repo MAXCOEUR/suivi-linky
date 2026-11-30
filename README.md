@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" align="right" alt="">
+
 # Suivi Linky
 
 Application Flutter (Android) **100 % locale** pour noter à la main les index du

@@ -134,6 +134,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('thème sombre', (tester) async {
+    SharedPreferences.setMockInitialValues({'targetPerDay': 16.0});
+    if (shots) debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final state = AppState(repo: MemoryRepo(sample()), notifications: NoNotifications());
+    await tester.runAsync(() => state.load());
+    await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: LinkyApp(state: state)));
+    await tester.pumpAndSettle();
+    await capture(tester, '7_sombre_accueil');
+    await tester.tap(find.text('Graphiques').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semaines'));
+    await tester.pumpAndSettle();
+    await capture(tester, '8_sombre_semaines');
+  });
+
   testWidgets('écran d\'accueil vide', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final state = AppState(repo: MemoryRepo([]), notifications: NoNotifications());

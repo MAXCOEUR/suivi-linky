@@ -8,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 
 import 'app_state.dart';
 import 'services/home_widget_service.dart';
+import 'theme.dart';
 import 'screens/charts_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/reading_form_screen.dart';
@@ -29,17 +30,11 @@ class LinkyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ThemeData theme(Brightness b) => ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF2E7D32),
-            brightness: b,
-          ),
-        );
     return MaterialApp(
       title: 'Suivi Linky',
       debugShowCheckedModeBanner: false,
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -110,7 +105,18 @@ class _HomeShellState extends State<HomeShell> {
         ];
         const titles = ['Suivi Linky', 'Graphiques', 'Relevés', 'Réglages'];
         return Scaffold(
-          appBar: AppBar(title: Text(titles[_tab])),
+          appBar: AppBar(
+            title: Row(children: [
+              if (_tab == 0) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset('assets/icon.png', width: 32, height: 32),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Flexible(child: Text(titles[_tab], overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
           body: pages[_tab],
           floatingActionButton: _tab <= 2
               ? FloatingActionButton.extended(

@@ -181,7 +181,6 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
                 labelText: 'Index heures creuses (kWh)',
                 helperText: showHint ? 'Précédent : ${fmtIndex(last.hc)}' : null,
                 prefixIcon: const Icon(Icons.nightlight_outlined),
-                border: const OutlineInputBorder(),
               ),
               validator: _validateNumber,
             ),
@@ -194,7 +193,6 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
                 labelText: 'Index heures pleines (kWh)',
                 helperText: showHint ? 'Précédent : ${fmtIndex(last.hp)}' : null,
                 prefixIcon: const Icon(Icons.wb_sunny_outlined),
-                border: const OutlineInputBorder(),
               ),
               validator: _validateNumber,
             ),
@@ -204,7 +202,6 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Note (facultatif)',
                 hintText: 'ex. vacances, lessive, chauffage…',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 24),

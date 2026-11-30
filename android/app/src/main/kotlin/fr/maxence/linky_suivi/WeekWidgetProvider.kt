@@ -35,8 +35,8 @@ class WeekWidgetProvider : HomeWidgetProvider() {
               setTextViewText(R.id.widget_change, change)
               setTextColor(
                   R.id.widget_change,
-                  if (widgetData.getBoolean("week_change_up", false)) 0xFFE57373.toInt()
-                  else 0xFF81C784.toInt())
+                  if (widgetData.getBoolean("week_change_up", false)) 0xFFFCA5A5.toInt()
+                  else 0xFF86EFAC.toInt())
             }
             setTextViewText(R.id.widget_last, widgetData.getString("last_reading", null) ?: "")
 

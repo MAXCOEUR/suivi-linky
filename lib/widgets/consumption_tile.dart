@@ -4,8 +4,8 @@ import '../format.dart';
 import '../services/settings.dart';
 import '../stats/consumption_stats.dart';
 
-const hcColor = Color(0xFF1E88E5); // heures creuses : bleu
-const hpColor = Color(0xFFFB8C00); // heures pleines : orange
+const hcColor = Color(0xFF6366F1); // heures creuses : indigo (nuit)
+const hpColor = Color(0xFFF59E0B); // heures pleines : ambre (jour)
 
 /// Carte « titre + total + détail HC/HP (+ coût) ».
 class ConsumptionCard extends StatelessWidget {
@@ -14,8 +14,10 @@ class ConsumptionCard extends StatelessWidget {
   final Consumption? value;
   final AppSettings settings;
   final String unitSuffix;
+  final IconData? icon;
 
   const ConsumptionCard({
+    this.icon,
     super.key,
     required this.title,
     this.subtitle,
@@ -34,14 +36,31 @@ class ConsumptionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: t.titleSmall),
-            if (subtitle != null)
-              Text(subtitle!, style: t.bodySmall),
+            Row(children: [
+              if (icon != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 18, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  if (subtitle != null) Text(subtitle!, style: t.bodySmall),
+                ]),
+              ),
+            ]),
             const SizedBox(height: 8),
             if (v == null)
               Text('Pas assez de relevés', style: t.bodyMedium)
             else ...[
-              Text('${fmtKwh(v.total)}$unitSuffix', style: t.headlineSmall),
+              Text('${fmtKwh(v.total)}$unitSuffix',
+                  style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5)),
               const SizedBox(height: 8),
               HcHpBar(value: v),
               const SizedBox(height: 6),
@@ -88,9 +107,9 @@ class HcHpBar extends StatelessWidget {
     if (share == null) return const SizedBox.shrink();
     final hcFlex = (share * 1000).round();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(6),
       child: SizedBox(
-        height: 8,
+        height: 10,
         child: Row(children: [
           if (hcFlex > 0) Expanded(flex: hcFlex, child: Container(color: hcColor)),
           if (hcFlex < 1000) Expanded(flex: 1000 - hcFlex, child: Container(color: hpColor)),
