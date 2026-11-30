@@ -32,10 +32,17 @@ class ReadingsScreen extends StatelessWidget {
     }
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 96),
-      itemCount: list.length,
+      itemCount: list.length + 1,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
-        final idx = list.length - 1 - i;
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Text('Touchez un relevé pour le modifier, glissez-le vers la gauche pour le supprimer.',
+                style: Theme.of(context).textTheme.bodySmall),
+          );
+        }
+        final idx = list.length - i;
         final r = list[idx];
         final prev = idx > 0 ? list[idx - 1] : null;
         String? delta;

@@ -116,6 +116,24 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Supprimer ce relevé ?'),
+        content: Text(fmtDateTime(widget.existing!.at)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _saving = true);
+    await widget.state.delete(widget.existing!);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final last = widget.state.last;
@@ -124,6 +142,12 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
       appBar: AppBar(
         title: Text(widget.existing == null ? 'Nouveau relevé' : 'Modifier le relevé'),
         actions: [
+          if (widget.existing != null)
+            IconButton(
+              tooltip: 'Supprimer',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _saving ? null : _delete,
+            ),
           TextButton(onPressed: _saving ? null : _save, child: const Text('Enregistrer')),
         ],
       ),
