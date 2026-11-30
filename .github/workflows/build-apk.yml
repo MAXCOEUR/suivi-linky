@@ -29,6 +29,20 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+      - name: Configurer la signature (si les secrets existent)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+          cat > android/key.properties <<PROPS
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=suivi-linky
+          keyPassword=$KEYSTORE_PASSWORD
+          PROPS
+
       - name: Build APK
         run: flutter build apk --release --build-number=${{ github.run_number }}
 
