@@ -66,9 +66,13 @@ lance les tests, construit l'APK et le publie dans les **Releases** du dépôt
 (onglet « Releases » → dernière version → `suivi-linky-N.apk`).
 On peut aussi le relancer à la main depuis l'onglet « Actions ».
 
-Comme l'APK est signé avec une clé de debug générée sur la machine de build,
-une mise à jour peut demander de désinstaller l'ancienne version
-(exporter les relevés avant, puis les réimporter).
+### Signature
+
+Si les secrets `KEYSTORE_BASE64` (keystore JKS encodé en base64, alias
+`suivi-linky`) et `KEYSTORE_PASSWORD` sont définis dans le dépôt, l'APK est
+signé avec cette clé stable : les mises à jour s'installent par-dessus
+l'ancienne version. Sans eux, la CI signe avec une clé de debug jetable et
+chaque mise à jour demande de désinstaller l'app (exporter les relevés avant).
 
 ## Structure
 
