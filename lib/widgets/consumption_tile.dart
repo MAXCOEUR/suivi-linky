@@ -45,10 +45,11 @@ class ConsumptionCard extends StatelessWidget {
               const SizedBox(height: 8),
               HcHpBar(value: v),
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                spacing: 16,
+                runSpacing: 4,
                 children: [
                   _legend(hcColor, 'HC ${fmtKwh(v.hc)}'),
-                  const SizedBox(width: 16),
                   _legend(hpColor, 'HP ${fmtKwh(v.hp)}'),
                 ],
               ),

@@ -106,11 +106,9 @@ class _ChartsScreenState extends State<ChartsScreen> {
           const SizedBox(height: 8),
           SizedBox(height: 240, child: _chart(context, bars)),
           const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 4, children: [
             _legend(hcColor, 'Heures creuses'),
-            const SizedBox(width: 16),
             _legend(hpColor, 'Heures pleines'),
-            const SizedBox(width: 16),
             _legend(_faded(context, hcColor), 'Estimé'),
           ]),
           const SizedBox(height: 12),
