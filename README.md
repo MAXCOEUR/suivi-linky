@@ -48,8 +48,17 @@ flutter install
 ```
 
 L'APK est signé avec la clé de debug, suffisant pour un usage perso.
-Le workflow `.github/workflows/build-apk.yml` construit aussi l'APK
-automatiquement si le projet est poussé sur GitHub.
+
+### Sans rien installer : l'APK construit par GitHub
+
+À chaque push sur `main`, le workflow `.github/workflows/build-apk.yml`
+lance les tests, construit l'APK et le publie dans les **Releases** du dépôt
+(onglet « Releases » → dernière version → `suivi-linky-N.apk`).
+On peut aussi le relancer à la main depuis l'onglet « Actions ».
+
+Comme l'APK est signé avec une clé de debug générée sur la machine de build,
+une mise à jour peut demander de désinstaller l'ancienne version
+(exporter les relevés avant, puis les réimporter).
 
 ## Structure
 
