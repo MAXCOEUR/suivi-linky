@@ -15,7 +15,7 @@ plugins {
 
 android {
     namespace = "fr.maxence.linky_suivi"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
