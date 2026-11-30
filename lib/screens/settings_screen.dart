@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../format.dart';
+import '../services/home_widget_service.dart';
 import '../services/settings.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -147,6 +148,21 @@ class SettingsScreen extends StatelessWidget {
           title: const Text('Heure du rappel'),
           trailing: Text(time, style: Theme.of(context).textTheme.titleMedium),
           onTap: () => _pickTime(context),
+        ),
+        const _Section('Widget'),
+        ListTile(
+          leading: const Icon(Icons.widgets_outlined),
+          title: const Text('Ajouter le widget à l\'écran d\'accueil'),
+          subtitle: const Text('Semaine en cours + bouton « + » pour un nouveau relevé'),
+          onTap: () async {
+            final ok = await HomeWidgetService.requestPin();
+            if (!ok && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Votre lanceur ne permet pas l\'ajout direct. Faites un appui long sur '
+                    'l\'écran d\'accueil → Widgets → « Suivi Linky ».'),
+              ));
+            }
+          },
         ),
         const _Section('Tarifs (facultatif)'),
         ListTile(

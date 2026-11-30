@@ -45,4 +45,17 @@ class HomeWidgetService {
       debugPrint('Widget non mis à jour : $e');
     }
   }
+
+  /// Demande au lanceur d'ajouter le widget sur l'écran d'accueil.
+  /// Renvoie false si le lanceur ne le permet pas.
+  static Future<bool> requestPin() async {
+    try {
+      if (await HomeWidget.isRequestPinWidgetSupported() != true) return false;
+      await HomeWidget.requestPinWidget(qualifiedAndroidName: _provider);
+      return true;
+    } catch (e) {
+      debugPrint('Ajout du widget impossible : $e');
+      return false;
+    }
+  }
 }

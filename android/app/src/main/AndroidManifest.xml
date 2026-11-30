@@ -30,7 +30,7 @@
                 <action android:name="es.antonborri.home_widget.action.LAUNCH" />
             </intent-filter>
         </activity>
-        <receiver android:name=".WeekWidgetProvider" android:exported="true" android:label="Linky · semaine">
+        <receiver android:name=".WeekWidgetProvider" android:exported="true" android:label="Suivi Linky · semaine">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
