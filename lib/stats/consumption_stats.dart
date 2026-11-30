@@ -258,6 +258,93 @@ class ConsumptionStats {
     if (covered < 0.5) return null;
     return current.total / prev.total - 1;
   }
+
+  /// Fraction (0..1) de l'intervalle [from, to) couverte par les relevés.
+  double coverage(DateTime from, DateTime to) {
+    if (!hasData) return 0;
+    final a = _clamp(from), b = _clamp(to);
+    final total = to.difference(from).inMinutes;
+    if (total <= 0 || !b.isAfter(a)) return 0;
+    return b.difference(a).inMinutes / total;
+  }
+
+  /// Une barre par jour à partir de [start] sur [count] jours. Un jour
+  /// partiellement couvert (premier jour, jour en cours) est inclus et
+  /// marqué [DayBar.partial].
+  List<DayBar> dayBars(DateTime start, int count) => [
+        for (var i = 0; i < count; i++) _dayBar(addDays(start, i)),
+      ];
+
+  DayBar _dayBar(DateTime day) {
+    final next = addDays(day, 1);
+    final cov = coverage(day, next);
+    if (cov <= 0) return DayBar(day, null);
+    return DayBar(
+      day,
+      between(day, next),
+      partial: cov < 0.999,
+      estimated: !_hasReadingIn(day, next),
+    );
+  }
+
+  /// Semaines (lundis) couvertes par des relevés, de la plus ancienne à la
+  /// plus récente.
+  List<DateTime> weeksWithData() {
+    if (!hasData) return const [];
+    final out = <DateTime>[];
+    var w = startOfWeek(readings.first.at);
+    final lastWeek = startOfWeek(readings.last.at);
+    while (!w.isAfter(lastWeek)) {
+      out.add(w);
+      w = addDays(w, 7);
+    }
+    return out;
+  }
+
+  /// Mois couverts par des relevés, du plus ancien au plus récent.
+  List<DateTime> monthsWithData() {
+    if (!hasData) return const [];
+    final out = <DateTime>[];
+    var m = startOfMonth(readings.first.at);
+    final last = startOfMonth(readings.last.at);
+    while (!m.isAfter(last)) {
+      out.add(m);
+      m = DateTime(m.year, m.month + 1);
+    }
+    return out;
+  }
+
+  /// Comparaison « au même moment » : consommation de [start] jusqu'au
+  /// dernier relevé, contre la même durée à partir de [prevStart].
+  SamePointComparison? samePoint(DateTime start, DateTime prevStart) {
+    if (!hasData || !readings.last.at.isAfter(start)) return null;
+    final elapsed = readings.last.at.difference(start);
+    final prevEnd = prevStart.add(elapsed);
+    if (coverage(prevStart, prevEnd) < 0.95) return null;
+    return SamePointComparison(
+      between(start, readings.last.at),
+      between(prevStart, prevEnd),
+      readings.last.at,
+    );
+  }
+}
+
+/// Consommation d'un jour pour les graphiques en barres.
+class DayBar {
+  final DateTime day;
+  final Consumption? value; // null = aucune donnée ce jour-là
+  final bool partial; // jour couvert en partie seulement (ex. aujourd'hui)
+  final bool estimated; // aucun relevé ce jour-là (valeur lissée)
+  const DayBar(this.day, this.value, {this.partial = false, this.estimated = false});
+}
+
+/// Résultat de [ConsumptionStats.samePoint].
+class SamePointComparison {
+  final Consumption current;
+  final Consumption previous;
+  final DateTime at;
+  const SamePointComparison(this.current, this.previous, this.at);
+  double? get change => previous.total > 0 ? current.total / previous.total - 1 : null;
 }
 
 /// Période en cours : consommé jusqu'au dernier relevé.

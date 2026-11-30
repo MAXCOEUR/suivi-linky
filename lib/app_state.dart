@@ -85,7 +85,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _reschedule() async {
-    await homeWidget?.update(stats, last);
+    await homeWidget?.update(stats, last, target: settings.targetPerDay);
     try {
       if (settings.reminderEnabled) {
         await notifications.schedule(

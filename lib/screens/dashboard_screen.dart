@@ -4,7 +4,7 @@ import '../app_state.dart';
 import '../format.dart';
 import '../stats/consumption_stats.dart';
 import '../theme.dart';
-import '../widgets/consumption_tile.dart';
+import '../widgets/period_chart.dart';
 
 class DashboardScreen extends StatelessWidget {
   final AppState state;
@@ -16,7 +16,6 @@ class DashboardScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final last = state.last;
     final stats = state.stats;
-    final settings = state.settings;
 
     if (last == null) {
       return Center(
@@ -46,63 +45,30 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
-    final daily = stats.daily();
-    final yesterday = daily.isEmpty ? null : daily.last;
-    final total = stats.hasData ? stats.between(stats.firstAt!, stats.lastAt!) : null;
-    final spanDays = stats.hasData
-        ? stats.lastAt!.difference(stats.firstAt!).inHours / 24
-        : 0.0;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       children: [
         _Hero(state: state, onNewReading: onNewReading),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         if (!stats.hasData)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Encore un relevé (demain par exemple) et les statistiques apparaissent.'),
+            child: Text('Encore un relevé (demain par exemple) et les graphiques apparaissent.'),
           )
         else ...[
-          if (yesterday != null)
-            ConsumptionCard(
-              icon: Icons.today_outlined,
-              title: 'Dernière journée complète',
-              subtitle: '${fmtDate(yesterday.day)}${yesterday.estimated ? ' · estimée (pas de relevé ce jour-là)' : ''}',
-              value: yesterday.value,
-              settings: settings,
-            ),
-          _ComparisonCard(state: state),
-          ConsumptionCard(
-            icon: Icons.date_range_outlined,
-            title: 'Moyenne par jour · 7 derniers jours',
-            value: stats.averagePerDay(days: 7),
-            settings: settings,
-            unitSuffix: ' / j',
-          ),
-          ConsumptionCard(
-            icon: Icons.calendar_month_outlined,
-            title: 'Moyenne par jour · 30 derniers jours',
-            value: stats.averagePerDay(days: 30),
-            settings: settings,
-            unitSuffix: ' / j',
-          ),
-          ConsumptionCard(
-            icon: Icons.all_inclusive,
-            title: 'Depuis le premier relevé',
-            subtitle: '${spanDays.toStringAsFixed(1).replaceAll('.', ',')} jours · '
-                '${state.readings.length} relevés · moyenne ${fmtKwh((stats.averagePerDay() ?? Consumption.zero).total)} / j',
-            value: total,
-            settings: settings,
-          ),
-          _MonthProjection(state: state),
+          PeriodChartCard(state: state, kind: PeriodKind.week),
+          const SizedBox(height: 4),
+          _KeyFigures(state: state),
+          const SizedBox(height: 4),
+          PeriodChartCard(state: state, kind: PeriodKind.month),
         ],
       ],
     );
   }
 }
 
-/// En-tête coloré : semaine en cours + état du relevé du jour.
+/// En-tête coloré : aujourd'hui, hier, état du relevé du jour.
 class _Hero extends StatelessWidget {
   final AppState state;
   final VoidCallback onNewReading;
@@ -112,12 +78,13 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final stats = state.stats;
-    final week = stats.currentWeek(now);
-    final ws = startOfWeek(now);
-    final change = week == null ? null : stats.changeVs(week.dailyAverage, addDays(ws, -7), ws);
+    final today = startOfDay(now);
+    final days = stats.dayBars(addDays(today, -1), 2);
+    final yesterday = days[0], todayBar = days[1];
     final last = state.last!;
     const white = Colors.white;
-    final dim = Colors.white.withValues(alpha: 0.75);
+    final dim = Colors.white.withValues(alpha: 0.78);
+    final avg7 = stats.averagePerDay(days: 7);
     return Container(
       decoration: BoxDecoration(
         gradient: Brand.heroGradient,
@@ -126,36 +93,21 @@ class _Hero extends StatelessWidget {
           BoxShadow(color: Brand.violet.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8)),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.bolt, color: Brand.bolt, size: 22),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text('Semaine du ${fmtDayShort(ws)}',
-                  style: TextStyle(color: dim, fontWeight: FontWeight.w600)),
-            ),
-            if (change != null) _HeroChange(change: change),
+            Expanded(child: _heroFigure('Aujourd\'hui', todayBar, white, dim, partialHint: true)),
+            Container(width: 1, height: 48, color: Colors.white24),
+            const SizedBox(width: 16),
+            Expanded(child: _heroFigure('Hier', yesterday, white, dim)),
           ]),
-          const SizedBox(height: 10),
-          Text(
-            week == null ? '—' : fmtKwh(week.total.total),
-            style: const TextStyle(color: white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1),
-          ),
-          Text(
-            week == null
-                ? 'Pas encore de relevé cette semaine'
-                : '${fmtKwh(week.dailyAverage.total)} / jour en moyenne'
-                    '${week.total.hcShare != null ? ' · ${fmtPct(week.total.hcShare!)} en HC' : ''}',
-            style: TextStyle(color: dim),
-          ),
-          if (week != null && week.total.total > 0) ...[
-            const SizedBox(height: 12),
-            HcHpBar(value: week.total),
+          if (avg7 != null) ...[
+            const SizedBox(height: 8),
+            Text('Moyenne sur 7 jours : ${fmtKwh(avg7.total)} / jour', style: TextStyle(color: dim, fontSize: 13)),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(children: [
             Icon(state.readingDoneToday ? Icons.check_circle : Icons.schedule, color: white, size: 18),
             const SizedBox(width: 6),
@@ -183,117 +135,80 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
+
+  Widget _heroFigure(String label, DayBar bar, Color white, Color dim, {bool partialHint = false}) {
+    final v = bar.value;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        if (partialHint) const Icon(Icons.bolt, color: Brand.bolt, size: 18),
+        Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(color: dim, fontWeight: FontWeight.w600))),
+      ]),
+      const SizedBox(height: 2),
+      Text(v == null ? '—' : fmtKwh(v.total),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+      Text(
+        v == null
+            ? 'pas encore de données'
+            : bar.partial
+                ? 'jusqu\'au dernier relevé'
+                : 'HC ${fmtKwh(v.hc)} · HP ${fmtKwh(v.hp)}',
+        style: TextStyle(color: dim, fontSize: 12),
+      ),
+    ]);
+  }
 }
 
-class _HeroChange extends StatelessWidget {
-  final double change;
-  const _HeroChange({required this.change});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(change > 0 ? Icons.trending_up : Icons.trending_down, size: 16, color: Colors.white),
-          const SizedBox(width: 4),
-          Text('${fmtChange(change)} vs sem. dern.',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
-        ]),
-      );
-}
-
-/// Évolution de la moyenne journalière par rapport aux périodes précédentes.
-class _ComparisonCard extends StatelessWidget {
+/// Grille de chiffres clés.
+class _KeyFigures extends StatelessWidget {
   final AppState state;
-  const _ComparisonCard({required this.state});
+  const _KeyFigures({required this.state});
 
   @override
   Widget build(BuildContext context) {
     final stats = state.stats;
-    final now = DateTime.now();
-    final rows = <(String, Consumption, double?)>[];
-    final week = stats.currentWeek(now);
-    if (week != null) {
-      final ws = startOfWeek(now);
-      rows.add(('Cette semaine / semaine dernière', week.dailyAverage,
-          stats.changeVs(week.dailyAverage, addDays(ws, -7), ws)));
-    }
-    final month = stats.currentMonth(now);
-    if (month != null) {
-      final ms = startOfMonth(now);
-      rows.add(('Ce mois / ${fmtMonth(DateTime(ms.year, ms.month - 1))}', month.dailyAverage,
-          stats.changeVs(month.dailyAverage, DateTime(ms.year, ms.month - 1), ms)));
-      final ly = DateTime(ms.year - 1, ms.month);
-      final lyChange = stats.changeVs(month.dailyAverage, ly, DateTime(ly.year, ly.month + 1));
-      if (lyChange != null) {
-        rows.add(('Ce mois / ${fmtMonth(ly)}', month.dailyAverage, lyChange));
-      }
-    }
+    final settings = state.settings;
+    final m = stats.currentMonth();
     final avg30 = stats.averagePerDay(days: 30);
-    if (avg30 != null && stats.hasData) {
-      final end = stats.lastAt!;
-      final s = end.subtract(const Duration(days: 30));
-      rows.add(('30 derniers jours / 30 jours d\'avant', avg30,
-          stats.changeVs(avg30, s.subtract(const Duration(days: 30)), s)));
-    }
-    if (rows.every((r) => r.$3 == null)) return const SizedBox.shrink();
+    final all = stats.averagePerDay();
+    String cost(Consumption c) => fmtEur(c.hc * settings.priceHc! + c.hp * settings.priceHp!);
+    final tiles = <(IconData, String, String, String?)>[
+      if (avg30 != null) (Icons.calendar_month_outlined, 'Moyenne 30 jours', '${fmtKwh(avg30.total)} / j',
+          avg30.hcShare == null ? null : '${fmtPct(avg30.hcShare!)} en heures creuses'),
+      if (m != null && m.elapsedDays >= 1)
+        (Icons.insights_outlined, 'Projection du mois', fmtKwh(m.projected.total),
+            settings.hasPrices ? '≈ ${cost(m.projected)}' : 'sur ${m.periodDays} jours'),
+      if (all != null) (Icons.all_inclusive, 'Depuis le début', '${fmtKwh(all.total)} / j',
+          '${state.readings.length} relevés'),
+      if (settings.hasPrices && avg30 != null)
+        (Icons.euro, 'Coût moyen', '${cost(avg30)} / j', '≈ ${cost(avg30 * 365 / 12)} / mois'),
+    ];
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.compare_arrows, size: 18, color: Theme.of(context).colorScheme.onPrimaryContainer),
+    return LayoutBuilder(builder: (context, c) {
+      final w = (c.maxWidth - 8) / 2;
+      return Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (icon, label, value, sub) in tiles)
+          SizedBox(
+            width: w,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('Comparaison (moyenne par jour)',
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            for (final (label, cur, change) in rows)
-              if (change != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    Expanded(child: Text('$label\n${fmtKwh(cur.total)} / j', style: t.bodyMedium)),
-                    ChangeChip(change: change),
-                  ]),
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Mois en cours : consommé jusqu'ici + projection sur le mois entier.
-class _MonthProjection extends StatelessWidget {
-  final AppState state;
-  const _MonthProjection({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final m = state.stats.currentMonth();
-    if (m == null || m.elapsedDays < 1) return const SizedBox.shrink();
-    return ConsumptionCard(
-      icon: Icons.insights_outlined,
-      title: 'Projection ${fmtMonth(m.start)}',
-      subtitle: 'Basée sur ${fmtDays(m.elapsedDays)} sur ${m.periodDays}',
-      value: m.projected,
-      settings: state.settings,
-    );
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(icon, size: 20, color: scheme.primary),
+                const SizedBox(height: 8),
+                Text(label, style: t.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(value, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                if (sub != null) Text(sub, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ]),
+            ),
+          ),
+      ]);
+    });
   }
 }

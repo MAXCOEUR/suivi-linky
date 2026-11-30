@@ -26,9 +26,13 @@ SQLite sur le téléphone.
   semaine et mois.
 - **Notes** : la note d'un relevé apparaît sur les graphiques (icône) et dans le
   détail du jour / de la semaine / du mois.
-- **Widget Android** « semaine en cours » : total, moyenne/jour, part HC,
-  variation vs semaine dernière, et bouton « + » qui ouvre directement la saisie.
-  (Appui long sur l'écran d'accueil → Widgets → Suivi Linky.)
+- **Accueil en barres** : aujourd'hui / hier, graphique de la semaine (navigable,
+  avec la semaine d'avant en comparaison et l'écart « à ce stade de la
+  semaine »), chiffres clés, graphique du mois.
+- **Graphiques** : Semaine et Mois navigables (barres jour par jour, mode
+  comparatif), Année (moyenne par jour, mois par mois).
+- **Widget Android** en barres : semaine par semaine (◀ ▶), bouton actualiser,
+  bouton « + » qui ouvre la saisie. Réglages → « Ajouter le widget ».
 - **Rappel quotidien** à heure réglable (20:00 par défaut), sauté si le relevé
   du jour est déjà fait.
 - **Sauvegarde** : export / import CSV via le presse-papiers.

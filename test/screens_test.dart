@@ -83,6 +83,8 @@ void main() {
   });
 
   Future<void> capture(WidgetTester tester, String name) async {
+    final ex = tester.takeException();
+    if (ex != null) fail('Erreur de rendu avant « $name » : $ex');
     if (!shots) return;
     final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
     final img = await tester.runAsync(() async {
@@ -111,17 +113,33 @@ void main() {
     await tester.pumpAndSettle();
     await capture(tester, '1b_accueil_suite');
 
-    for (final (label, name) in [('Graphiques', '2_graph_jours'), ('Relevés', '4_releves'), ('Réglages', '5_reglages')]) {
+    // Comparaison + navigation sur la carte semaine de l'accueil.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Comparer à la semaine').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Comparer à la semaine').first);
+    await tester.pumpAndSettle();
+    await capture(tester, '1c_accueil_compare');
+    await tester.ensureVisible(find.byTooltip('Précédente').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Précédente').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Semaine dernière'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 700));
+    await tester.pumpAndSettle();
+
+    for (final (label, name) in [('Graphiques', '2_graph_semaine'), ('Relevés', '4_releves'), ('Réglages', '5_reglages')]) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       await capture(tester, name);
       if (label == 'Graphiques') {
-        await tester.tap(find.text('Mois'));
+        await tester.tap(find.text('Mois').first);
         await tester.pumpAndSettle();
         await capture(tester, '3_graph_mois');
-        await tester.tap(find.text('Semaines'));
+        await tester.tap(find.text('Année'));
         await tester.pumpAndSettle();
-        await capture(tester, '3b_graph_semaines');
+        await capture(tester, '3b_graph_annee');
       }
     }
 
@@ -150,9 +168,7 @@ void main() {
     await capture(tester, '7_sombre_accueil');
     await tester.tap(find.text('Graphiques').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Semaines'));
-    await tester.pumpAndSettle();
-    await capture(tester, '8_sombre_semaines');
+    await capture(tester, '8_sombre_semaine');
   });
 
   testWidgets('écran d\'accueil vide', (tester) async {

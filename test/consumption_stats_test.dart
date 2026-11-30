@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linky_suivi/data/csv_codec.dart';
 import 'package:linky_suivi/data/reading.dart';
 import 'package:linky_suivi/stats/consumption_stats.dart';
+import 'package:linky_suivi/services/home_widget_service.dart';
 
 Reading r(int day, int hour, double hc, double hp) =>
     Reading(at: DateTime(2026, 11, day, hour), hc: hc, hp: hp);
@@ -122,5 +123,24 @@ void main() {
     expect(c, closeTo(0.2, 1e-9));
     // Période précédente non couverte → pas de comparaison.
     expect(s.changeVs(w.dailyAverage, DateTime(2026, 11, 9), DateTime(2026, 11, 16)), isNull);
+  });
+
+  test('barres par jour : jour en cours partiel et données du widget', () {
+    final s = ConsumptionStats([
+      r(23, 0, 0, 0), // lundi 23/11 minuit
+      r(24, 0, 4, 6),
+      r(25, 12, 10, 15), // mercredi midi
+    ]);
+    final bars = s.dayBars(DateTime(2026, 11, 23), 7);
+    expect(bars[0].value!.total, closeTo(10, 1e-9));
+    expect(bars[0].partial, isFalse);
+    expect(bars[2].partial, isTrue); // mercredi couvert jusqu'à midi
+    expect(bars[2].value!.total, closeTo(5, 1e-9));
+    expect(bars[3].value, isNull);
+    expect(s.weeksWithData(), [DateTime(2026, 11, 23)]);
+    final w = HomeWidgetService.buildWeeks(s, target: 12).single;
+    expect(w['start'], '2026-11-23');
+    expect(w['flag'], [1, 1, 2, 0, 0, 0, 0]);
+    expect(w['title'], 'Semaine du 23 au 29 nov.');
   });
 }

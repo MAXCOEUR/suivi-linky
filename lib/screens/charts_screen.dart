@@ -7,11 +7,9 @@ import '../app_state.dart';
 import '../format.dart';
 import '../stats/consumption_stats.dart';
 import '../widgets/consumption_tile.dart';
+import '../widgets/period_chart.dart';
 
-enum _Mode { day, week, month }
-
-const targetColor = Color(0xFFD32F2F);
-const noteColor = Color(0xFF8E24AA);
+enum _Mode { week, month, year }
 
 class _Bar {
   final String label;
@@ -35,7 +33,7 @@ class ChartsScreen extends StatefulWidget {
 }
 
 class _ChartsScreenState extends State<ChartsScreen> {
-  _Mode _mode = _Mode.day;
+  _Mode _mode = _Mode.week;
 
   List<String> _notes(DateTime from, DateTime to) => [
         for (final r in widget.state.readings)
@@ -63,25 +61,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
     return out;
   }
 
-  List<_Bar> _bars() {
-    final stats = widget.state.stats;
-    switch (_mode) {
-      case _Mode.day:
-        final days = stats.daily();
-        return days.skip(math.max(0, days.length - 31)).map((d) => _Bar(
-              fmtDayShort(d.day),
-              fmtDate(d.day),
-              d.value,
-              estimated: d.estimated,
-              info: d.estimated ? 'estimé (pas de relevé ce jour-là)' : null,
-              notes: _notes(d.day, addDays(d.day, 1)),
-            )).toList();
-      case _Mode.week:
-        return _periodBars(stats.weekly(), (w) => fmtDayShort(w.start), (w) => 'Semaine du ${fmtDate(w.start)}');
-      case _Mode.month:
-        return _periodBars(stats.monthly(), (m) => fmtMonthShort(m.start), (m) => fmtMonth(m.start));
-    }
-  }
+  List<_Bar> _bars() => _periodBars(
+      widget.state.stats.monthly(), (m) => fmtMonthShort(m.start), (m) => fmtMonth(m.start));
 
   String _coverage(PeriodConsumption p) {
     final parts = ['${p.coveredDays}/${p.periodDays} j couverts'];
@@ -91,24 +72,30 @@ class _ChartsScreenState extends State<ChartsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bars = _bars();
+    final bars = _mode == _Mode.year ? _bars() : <_Bar>[];
     final settings = widget.state.settings;
-    final perDay = _mode != _Mode.day;
     final target = settings.targetPerDay;
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
       children: [
         SegmentedButton<_Mode>(
           segments: const [
-            ButtonSegment(value: _Mode.day, label: Text('Jours')),
-            ButtonSegment(value: _Mode.week, label: Text('Semaines')),
+            ButtonSegment(value: _Mode.week, label: Text('Semaine')),
             ButtonSegment(value: _Mode.month, label: Text('Mois')),
+            ButtonSegment(value: _Mode.year, label: Text('Année')),
           ],
           selected: {_mode},
           onSelectionChanged: (s) => setState(() => _mode = s.first),
         ),
         const SizedBox(height: 12),
-        if (bars.isEmpty)
+        if (_mode != _Mode.year)
+          PeriodChartCard(
+            key: ValueKey(_mode),
+            state: widget.state,
+            kind: _mode == _Mode.week ? PeriodKind.week : PeriodKind.month,
+            showDayList: true,
+          )
+        else if (bars.isEmpty)
           const Padding(
             padding: EdgeInsets.all(32),
             child: Text(
@@ -118,10 +105,10 @@ class _ChartsScreenState extends State<ChartsScreen> {
             ),
           )
         else ...[
-          Text(perDay ? 'Moyenne par jour (kWh)' : 'Consommation par jour (kWh)',
+          Text('Moyenne par jour, mois par mois (kWh)',
               style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          SizedBox(height: 240, child: _chart(context, bars, perDay ? target : null)),
+          SizedBox(height: 240, child: _chart(context, bars, target)),
           const SizedBox(height: 8),
           Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 4, children: [
             _legend(hcColor, 'Heures creuses'),
@@ -133,7 +120,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                 const SizedBox(width: 4),
                 const Text('Note', style: TextStyle(fontSize: 12)),
               ]),
-            if (perDay && target != null)
+            if (target != null)
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 14, height: 2, color: targetColor),
                 const SizedBox(width: 4),
@@ -146,7 +133,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
               child: ListTile(
                 title: Text(b.detailTitle),
                 subtitle: Text([
-                  'HC ${fmtKwh(b.value.hc)} · HP ${fmtKwh(b.value.hp)}${perDay ? ' (par jour)' : ''}',
+                  'HC ${fmtKwh(b.value.hc)} · HP ${fmtKwh(b.value.hp)} (par jour)',
                   if (b.total != null) 'Total : ${fmtKwh(b.total!.total)}',
                   if (settings.hasPrices)
                     'Coût : ${fmtEur((b.total ?? b.value).hc * settings.priceHc! + (b.total ?? b.value).hp * settings.priceHp!)}',
@@ -158,7 +145,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '${fmtKwh(b.value.total)}${perDay ? ' / j' : ''}',
+                      '${fmtKwh(b.value.total)} / j',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     if (b.change != null) ...[
@@ -180,9 +167,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
         Text(label, style: const TextStyle(fontSize: 12)),
       ]);
 
-  /// Couleur atténuée (opaque) pour les jours estimés.
-  Color _faded(BuildContext context, Color c) =>
-      Color.lerp(c, Theme.of(context).colorScheme.surface, 0.55)!;
+  Color _faded(BuildContext context, Color c) => fadedColor(context, c);
 
   Widget _chart(BuildContext context, List<_Bar> bars, double? target) {
     final maxY = math.max(bars.map((b) => b.value.total).fold<double>(0, math.max), target ?? 0);
