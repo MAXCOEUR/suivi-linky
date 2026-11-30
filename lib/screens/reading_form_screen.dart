@@ -91,7 +91,7 @@ class _ReadingFormScreenState extends State<ReadingFormScreen> {
     if (before != null) {
       final days = r.at.difference(before.at).inMinutes / 1440;
       final delta = (r.hc - before.hc) + (r.hp - before.hp);
-      if (days > 0 && delta / days > 150) {
+      if (days >= 0.25 && delta / days > 150) {
         problems.add('Cela fait ${fmtKwh(delta / days)} par jour depuis le relevé précédent, '
             'ce qui semble beaucoup. Vérifiez la saisie (inversion HC/HP, virgule…).');
       }
